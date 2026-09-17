@@ -1,0 +1,61 @@
+version: 2
+
+project_name: terraform-provider-merulan
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: provider
+    binary: terraform-provider-merulan_v{{ .Version }}
+    env:
+      - CGO_ENABLED=0
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags:
+      - -trimpath
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: provider
+    formats:
+      - zip
+    name_template: >-
+      terraform-provider-merulan_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+
+checksum:
+  name_template: terraform-provider-merulan_{{ .Version }}_SHA256SUMS
+  algorithm: sha256
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: terraform-provider-merulan_{{ .Version }}_manifest.json
+
+signs:
+  - id: checksum
+    artifacts: checksum
+    args:
+      - --batch
+      - --local-user
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - --output
+      - "${signature}"
+      - --detach-sign
+      - "${artifact}"
+
+release:
+  prerelease: auto
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: terraform-provider-merulan_{{ .Version }}_manifest.json
+
+changelog:
+  use: git
